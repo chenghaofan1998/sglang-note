@@ -1,6 +1,7 @@
 # 第 2 章 推理入门 学习笔记
 
 本笔记对应《第 2 章 推理入门》，结合此前的推理优化笔记整理。
+学习材料：https://github.com/datawhalechina/zero-to-sglang/blob/main/course-material/ch/part1/%E7%AC%AC2%E7%AB%A0_%E6%8E%A8%E7%90%86%E5%85%A5%E9%97%A8.md
 
 ## 一、推理是什么
 
