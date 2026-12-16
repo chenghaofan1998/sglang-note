@@ -1,4 +1,5 @@
 # Task1:SGLang 部署 Qwen3-0.6B 排障总结
+课程学习：https://github.com/datawhalechina/zero-to-sglang/blob/main/course-material/ch/part0/Part0-%E9%83%A8%E7%BD%B2%E4%BD%A0%E7%9A%84%E7%AC%AC%E4%B8%80%E4%B8%AASGLang%E6%9C%8D%E5%8A%A1.md
 ## 环境背景
 
 - GPU：智算云厂商提供的NVIDIA RTX 4090，24G 显存，驱动 590.48.01，CUDA 架构 sm_89
