@@ -45,7 +45,8 @@
 3. **Decode**：每次输入上一个 Token，结合 KV Cache 生成下一个 Token，并把新 KV 追加到 Cache，直到 EOS 或达到最大长度。
 4. **输出返回**：解码为文本，流式返回。
 
-![一次请求的 Prefill 与 Decode](images/ch2-request-lifecycle.png)
+<img width="1440" height="575" alt="ch2-request-lifecycle" src="https://github.com/user-attachments/assets/a16ba042-49d9-44f3-86a9-29bf53d533b1" />
+
 
 **时延指标**：
 
@@ -73,7 +74,8 @@
   - Attention：当前 Token 的 Q（`1×d`）与历史 S 个 K（`d×S`）计算权重，约 `2Sd`；权重再乘 `V(S×d)`，再约 `2Sd`，合计 `4Sd`。
   - 单层合计 `24d² + 4Sd`，L 层为每 Token `L × (24d² + 4Sd)`：权重相关的 `24d²` 占主导，Attention 项随 S 增长。
 
-![Decode 读取历史 KV，只追加当前位置的 KV](images/ch2-kv-reuse.png)
+<img width="1440" height="610" alt="ch2-kv-reuse" src="https://github.com/user-attachments/assets/8d730d8e-99ed-42d9-b1a9-58b9081e147e" />
+
 
 - 复用 KV Cache 后，单步注意力随上下文长度线性增长，累计约 O(N²)；每步重算历史则可达 O(N³)。
 - KV Cache 显存：M_KV = 2 × L × H_kv × d_h × T × B × s。示例：32 层、32 KV 头、head dim=128、FP16、T=4096、B=1 约 2GiB；T=131072、B=8 时约 512GiB（未计权重和激活）。
@@ -93,8 +95,9 @@ P = min(P_peak, I × B_mem)
 - **AI ≥ 拐点**：compute-bound，性能 ≈ 峰值算力，计算单元满负荷。
 
 注意区分「显存容量不足」和「带宽受限」：Roofline 只描述带宽上限，容量问题需单独按显存预算判断。
+<img width="1440" height="650" alt="ch2-roofline" src="https://github.com/user-attachments/assets/0b3c8b1b-4481-4bdf-b9e0-27ff8b330d87" />
 
-![Roofline 性能上限示意](images/ch2-roofline.png)
+
 
 ### 4.2 两阶段判断
 
@@ -126,6 +129,8 @@ GEMM（A 为 M×K，B 为 K×N，BF16）：FLOPs = 2MKN，Bytes = (MK + KN + MN)
 
 在大模型的帮助下，在实际环境下规划了一个实验。
 实测环境：RTX 4090 24GB、Qwen3-0.6B、SGLang，`temperature=0`、`ignore_eos`、流式统计；以下为小样本验证结果。
+<img width="1477" height="702" alt="image" src="https://github.com/user-attachments/assets/9ac6c26d-b427-419e-a672-c7be9269b633" />
+
 
 ### 6.1 Prefill / Decode 与并发
 
@@ -154,3 +159,33 @@ GEMM（A 为 M×K，B 为 K×N，BF16）：FLOPs = 2MKN，Bytes = (MK + KN + MN)
 - Prefill 并行处理 Prompt、偏 compute-bound；Decode 逐 Token 生成、偏 memory-bound。
 - KV Cache 用空间换时间，但容量和带宽是长上下文、高并发的关键约束。
 - 用 Roofline 的 AI 与拐点定位瓶颈，再选择量化、缓存复用、批处理等优化方向。
+
+## 八、问题
+1.训练和推理的区别与联系是什么？
+ - 训练：更新参数，前向+反向，约 6N FLOPs/Token，需要存梯度、优化器状态和激活，成本高。
+ - 推理：参数冻结，仅前向，逐 Token 自回归，约 2N FLOPs/Token，需要load权重+KV Cache，单次计算少但请求量大，长期成本高。
+ - 联系：训练决定推理架构与上限，推理是训练评估/RL 过程中的重要组成部分，二者相互协同。
+   
+2.对比推理阶段的 Prefill 与 Decode 两个阶段的区别与联系，并分析各自的性能瓶颈是什么？
+ - Prefill：计算是并行化的，可以通过 prefix来优化缓存命中，算术强度随上下文长度增长，对于长上下文，如果缓存命中没做好，就偏 compute-bound，瓶颈是算力。
+ - Decode：每次 1 Token 串行生成，可以复用 KV，算术强度≈1，memory-bound，瓶颈是显存带宽与 KV 容量。
+ - 联系：Prefill 产出首 Token 和 KV，Decode 在其基础上逐 Token 继续生成。
+ - 
+3.Roofline model 的意义是什么？
+ - 公式 P = min(P_peak, I × B_mem)；横轴越高，表示算术强度越高，纵轴表示性能。随着算术强度，性能不断提升，直到拐点。
+ - 拐点 I*=P_peak/B_mem：I<I* 带宽受限，I≥I* 算力受限。达到拐点后，性能不再提升，受到带宽限制。
+ - 用一步判断瓶颈方向，指导优化选型。
+
+4.如何使用 Roofline model 判断推理过程的性能瓶颈？请选择一个具体场景进行分析。
+ 以 Qwen3-0.6B + RTX 4090 为例：
+ 1. 硬件拐点：4090 BF16 峰值 165 TFLOPS、带宽 1 TB/s，拐点 165/1 ≈ 165 FLOPs/Byte。AI = FLOPs/搬运字节数，低于 165 是memory-bound，高于 165 是compute-bound。
+ 2. 模型参数：Qwen3-0.6B 共 28 层、d=1024、FFN 维度 3d，BF16 权重约 1.19GB。
+ 3. Prefill：线性层每 Token 30d²、Attention 8N²d，总 FLOPs 大约是 28×(30Nd² + 8N²d)。
+     - N=128：0.116 TFLOPs，AI≈98 < 165。
+     - N=1024：1.14 TFLOPs，AI≈960 > 165。
+ 4. Decode：单 Token 计算约 1.43 GFLOPs，搬运约 1.31GB，AI ≈ 1.1 ≪ 165 ，理论耗时约 1.3ms/Token，实测 TPOT 约 2ms。
+因此长上下文 Prefill 优化算力利用率，Decode 优化减少显存搬运。
+
+
+5.在 RAG+LLM 的应用场景中，假设需要基于多个金融领域文档作为知识库来分析经济问题，并在同一个对话窗口中进行长时间多轮交互。这种场景的主要性能瓶颈是什么？
+ 检索文档不断积累，上下文会逐渐变长。此时，KV Cache 随长度、并发线性膨胀，如果显存不够就容易OOM。 同时，如果prefix没做好，就容易产生大量的额外计算，而如果显存prefix做好了，计算量相对小。因此，需要综合平衡一下计算的复用和显存增长，在适当情况下总结上下文并且轮换窗口。
