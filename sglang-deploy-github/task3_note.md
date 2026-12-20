@@ -1,6 +1,6 @@
 # 第 3 章 GPU 入门 学习笔记
 
-本笔记对应《第 3 章 GPU 入门》，内容结合本章节学习，以及我以前的，关于 GPU 架构、执行模型、显存层次与推理优化的笔记，进行整理，并搜索其他型号机器的一些信息作为补充。
+本笔记对应Datawhale[sglang课程 第 3 章 GPU 入门](https://github.com/datawhalechina/zero-to-sglang/blob/main/course-material/ch/part1/%E7%AC%AC3%E7%AB%A0_GPU%E5%85%A5%E9%97%A8.md)，内容结合本章节学习，以及我以前的，关于 GPU 架构、执行模型、显存层次与推理优化的笔记，进行整理，并搜索其他型号机器的一些信息作为补充。
 
 ## 一、GPU 为什么适合 AI
 
@@ -244,5 +244,5 @@ GPU 内存采用分级结构，利用时间局部性和空间局部性：离计�
 - [NVIDIA DGX B200](https://www.nvidia.com/en-us/data-center/dgx-b200/)
 - [NVIDIA L40S](https://www.nvidia.com/en-us/data-center/l40s/)
 - [Cornell Virtual Workshop：Blackwell B200](https://cvw.cac.cornell.edu/gpu-architecture/horizon-gpus-blackwell-b200/b200_sm)
-- [AIInfraGuide-GPU基础知识：从硬件架构到AI计算] https://caomaolufei.github.io/AIInfraGuide/prerequisites/%E6%A8%A1%E5%9D%97%E4%B8%80-%E5%89%8D%E7%BD%AE%E7%9F%A5%E8%AF%86/gpu/gpu-basics/
-- [DataWhale sglang-gpu入门]: https://github.com/datawhalechina/zero-to-sglang/blob/main/course-material/ch/part1/%E7%AC%AC3%E7%AB%A0_GPU%E5%85%A5%E9%97%A8.md
+- [AIInfraGuide-GPU基础知识：从硬件架构到AI计算](https://caomaolufei.github.io/AIInfraGuide/prerequisites/%E6%A8%A1%E5%9D%97%E4%B8%80-%E5%89%8D%E7%BD%AE%E7%9F%A5%E8%AF%86/gpu/gpu-basics/)
+- [DataWhale sglang-gpu入门](https://github.com/datawhalechina/zero-to-sglang/blob/main/course-material/ch/part1/%E7%AC%AC3%E7%AB%A0_GPU%E5%85%A5%E9%97%A8.md)
