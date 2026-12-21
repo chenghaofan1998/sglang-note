@@ -1,4 +1,4 @@
-# 第 1 章 mini-sglang：推理引擎长什么样 学习笔记
+# task4 mini-sglang：推理引擎长什么样 学习笔记
 
 本笔记对应《第 1 章 mini-sglang：推理引擎长什么样》，结合 Part I 的推理与 GPU 笔记，以及 mini-sglang 官方仓库（参考提交 `9a91cfa`）整理。
 
@@ -298,7 +298,7 @@ curl -N -s -w "\nTTFB=%{time_starttransfer}s Total=%{time_total}s\n" \
 
 *图：流式请求返回 SSE chunk 与 TTFB / Total*
 
-可以另开一个终端观察服务日志：
+此外，另开一个终端观察服务日志：
 
 ```bash
 tail -f /tmp/minisgl.log
