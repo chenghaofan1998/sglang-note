@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="560" viewBox="0 0 960 560">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/>
+    </marker>
+    <style>
+      .box { fill: #f8fafc; stroke: #475569; stroke-width: 1.5; rx: 8; }
+      .api { fill: #eff6ff; stroke: #2563eb; }
+      .tok { fill: #faf5ff; stroke: #9333ea; }
+      .sch { fill: #f0fdf4; stroke: #16a34a; }
+      .eng { fill: #fff7ed; stroke: #ea580c; }
+      .title { font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 14px; font-weight: 700; fill: #0f172a; }
+      .sub { font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 11.5px; fill: #334155; }
+      .lbl { font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 11px; fill: #64748b; }
+      .line { stroke: #475569; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+      .line2 { stroke: #475569; stroke-width: 1.5; fill: none; marker-end: url(#arrow); marker-start: url(#arrow); }
+    </style>
+  </defs>
+
+  <text x="24" y="26" class="title">mini-sglang 进程与模块分工（自绘）</text>
+
+  <!-- Row 1: Client -> API Server -->
+  <rect x="24" y="58" width="140" height="62" class="box"/>
+  <text x="94" y="83" text-anchor="middle" class="title">Client</text>
+  <text x="94" y="102" text-anchor="middle" class="sub">HTTP / SSE</text>
+
+  <rect x="230" y="48" width="470" height="82" class="box api"/>
+  <text x="465" y="76" text-anchor="middle" class="title">API Server（FastAPI）</text>
+  <text x="465" y="97" text-anchor="middle" class="sub">server/api_server.py · FrontendManager</text>
+  <text x="465" y="115" text-anchor="middle" class="sub">OpenAI 兼容接口 · SSE 流式返回</text>
+
+  <path d="M164 89 L228 89" class="line"/>
+  <text x="196" y="80" text-anchor="middle" class="lbl">请求</text>
+
+  <!-- Row 2: Tokenizer / Detokenizer -->
+  <rect x="230" y="170" width="220" height="68" class="box tok"/>
+  <text x="340" y="196" text-anchor="middle" class="title">Tokenizer Worker</text>
+  <text x="340" y="217" text-anchor="middle" class="sub">text → input_ids</text>
+
+  <rect x="480" y="170" width="220" height="68" class="box tok"/>
+  <text x="590" y="196" text-anchor="middle" class="title">Detokenizer Worker</text>
+  <text x="590" y="217" text-anchor="middle" class="sub">Token ID → 增量文本</text>
+
+  <path d="M340 130 L340 168" class="line"/>
+  <text x="352" y="153" class="lbl">ZMQ · 请求文本</text>
+  <path d="M590 168 L590 130" class="line"/>
+  <text x="602" y="153" class="lbl">UserReply</text>
+
+  <!-- Row 3: Scheduler rank 0 + other ranks -->
+  <rect x="210" y="300" width="330" height="106" class="box sch"/>
+  <text x="375" y="326" text-anchor="middle" class="title">Scheduler Worker（Rank 0）</text>
+  <text x="375" y="346" text-anchor="middle" class="sub">Scheduler · SchedulerIOMixin（ZMQ IO）</text>
+  <text x="375" y="365" text-anchor="middle" class="sub">PrefillManager / DecodeManager</text>
+  <text x="375" y="384" text-anchor="middle" class="sub">CacheManager / TableManager</text>
+
+  <rect x="620" y="300" width="310" height="106" class="box sch"/>
+  <text x="775" y="326" text-anchor="middle" class="title">Scheduler Worker（Rank 1..N-1）</text>
+  <text x="775" y="346" text-anchor="middle" class="sub">每个 TP Rank 一个调度进程</text>
+  <text x="775" y="365" text-anchor="middle" class="sub">Rank 0 广播请求</text>
+  <text x="775" y="384" text-anchor="middle" class="sub">各 Rank 同步执行</text>
+
+  <path d="M340 238 L340 298" class="line"/>
+  <text x="352" y="272" class="lbl">ZMQ · UserMsg</text>
+
+  <path d="M530 300 L530 266 L590 266 L590 240" class="line"/>
+  <text x="610" y="260" class="lbl">DetokenizeMsg</text>
+
+  <path d="M540 353 L618 353" class="line2"/>
+  <text x="579" y="344" text-anchor="middle" class="lbl">ZMQ / NCCL</text>
+
+  <!-- Row 4: Engine -->
+  <rect x="210" y="450" width="330" height="82" class="box eng"/>
+  <text x="375" y="475" text-anchor="middle" class="title">Engine（Rank 0）</text>
+  <text x="375" y="496" text-anchor="middle" class="sub">模型 · Context · KV Cache · Attention · Sampler</text>
+  <text x="375" y="515" text-anchor="middle" class="sub">CUDA Graph Runner</text>
+
+  <rect x="620" y="450" width="310" height="82" class="box eng"/>
+  <text x="775" y="475" text-anchor="middle" class="title">Engine（其他 TP Rank）</text>
+  <text x="775" y="496" text-anchor="middle" class="sub">分片模型与 KV Cache</text>
+  <text x="775" y="515" text-anchor="middle" class="sub">Tensor Parallel 协同前向</text>
+
+  <path d="M310 406 L310 448" class="line"/>
+  <path d="M430 448 L430 406" class="line"/>
+  <text x="370" y="432" text-anchor="middle" class="lbl">Batch / next token</text>
+
+  <path d="M540 491 L618 491" class="line2"/>
+  <text x="579" y="482" text-anchor="middle" class="lbl">TP 同步</text>
+
+  <text x="24" y="545" class="lbl">注：ZMQ 负责任务控制消息；NCCL / torch.distributed 负责多卡张量通信。</text>
+</svg>

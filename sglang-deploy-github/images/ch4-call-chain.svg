@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="760" viewBox="0 0 960 760">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/>
+    </marker>
+    <style>
+      .box { fill: #f8fafc; stroke: #475569; stroke-width: 1.5; rx: 8; }
+      .api { fill: #eff6ff; stroke: #2563eb; }
+      .tok { fill: #faf5ff; stroke: #9333ea; }
+      .sch { fill: #f0fdf4; stroke: #16a34a; }
+      .eng { fill: #fff7ed; stroke: #ea580c; }
+      .out { fill: #fef2f2; stroke: #dc2626; }
+      .title { font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 13.5px; font-weight: 700; fill: #0f172a; }
+      .sub { font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 11.5px; fill: #334155; }
+      .num { font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 13px; font-weight: 700; fill: #ffffff; }
+      .line { stroke: #475569; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    </style>
+  </defs>
+
+  <text x="24" y="28" class="title">一次请求在 mini-sglang 中的源码调用链（自绘）</text>
+
+  <!-- 1 -->
+  <circle cx="46" cy="78" r="16" fill="#475569"/>
+  <text x="46" y="83" text-anchor="middle" class="num">1</text>
+  <rect x="80" y="46" width="840" height="64" class="box"/>
+  <text x="100" y="70" class="title">启动入口</text>
+  <text x="100" y="92" class="sub">python -m minisgl → minisgl/__main__.py → server/launch.py: launch_server()</text>
+  <text x="100" y="108" class="sub">解析 ServerArgs，启动 TP 个 Scheduler、Tokenizer / Detokenizer 和 API Server</text>
+
+  <path d="M500 110 L500 142" class="line"/>
+
+  <!-- 2 -->
+  <circle cx="46" cy="166" r="16" fill="#2563eb"/>
+  <text x="46" y="171" text-anchor="middle" class="num">2</text>
+  <rect x="80" y="134" width="840" height="64" class="box api"/>
+  <text x="100" y="158" class="title">API Server 接收请求</text>
+  <text x="100" y="180" class="sub">server/api_server.py: FrontendManager 接收 HTTP / SSE 请求，经 ZMQ 发给 Tokenizer</text>
+  <text x="100" y="196" class="sub">请求对象包含 uid、messages / prompt、采样参数与流式标记</text>
+
+  <path d="M500 198 L500 230" class="line"/>
+
+  <!-- 3 -->
+  <circle cx="46" cy="254" r="16" fill="#9333ea"/>
+  <text x="46" y="259" text-anchor="middle" class="num">3</text>
+  <rect x="80" y="222" width="840" height="64" class="box tok"/>
+  <text x="100" y="246" class="title">Tokenizer Worker 编码</text>
+  <text x="100" y="268" class="sub">tokenizer/tokenize.py：文本 → input_ids，组装 UserMsg 发送给 Scheduler</text>
+  <text x="100" y="284" class="sub">UserMsg(uid, input_ids, SamplingParams)</text>
+
+  <path d="M500 286 L500 318" class="line"/>
+
+  <!-- 4 -->
+  <circle cx="46" cy="342" r="16" fill="#16a34a"/>
+  <text x="46" y="347" text-anchor="middle" class="num">4</text>
+  <rect x="80" y="310" width="840" height="64" class="box sch"/>
+  <text x="100" y="334" class="title">Scheduler 收消息并入队</text>
+  <text x="100" y="356" class="sub">scheduler/scheduler.py: _process_one_msg() 处理 UserMsg → PrefillManager.add_one_req()</text>
+  <text x="100" y="372" class="sub">AbortBackendMsg 走取消分支，释放对应请求资源</text>
+
+  <path d="M500 374 L500 406" class="line"/>
+
+  <!-- 5 -->
+  <circle cx="46" cy="430" r="16" fill="#16a34a"/>
+  <text x="46" y="435" text-anchor="middle" class="num">5</text>
+  <rect x="80" y="398" width="840" height="64" class="box sch"/>
+  <text x="100" y="422" class="title">Scheduler 主循环组 Batch</text>
+  <text x="100" y="444" class="sub">overlap_loop() / normal_loop() → _schedule_next_batch() → _prepare_batch()</text>
+  <text x="100" y="460" class="sub">选 Prefill 或 Decode 请求；padding、allocate_paged()、positions、Attention metadata</text>
+
+  <path d="M500 462 L500 494" class="line"/>
+
+  <!-- 6 -->
+  <circle cx="46" cy="518" r="16" fill="#ea580c"/>
+  <text x="46" y="523" text-anchor="middle" class="num">6</text>
+  <rect x="80" y="486" width="840" height="64" class="box eng"/>
+  <text x="100" y="510" class="title">Engine 执行前向与采样</text>
+  <text x="100" y="532" class="sub">engine/engine.py: forward_batch() → ctx.forward_batch(batch) → model.forward() / CUDA Graph replay</text>
+  <text x="100" y="548" class="sub">Req.complete_one() 更新长度 → Sampler.sample() 得到 next token</text>
+
+  <path d="M500 550 L500 582" class="line"/>
+
+  <!-- 7 -->
+  <circle cx="46" cy="606" r="16" fill="#dc2626"/>
+  <text x="46" y="611" text-anchor="middle" class="num">7</text>
+  <rect x="80" y="574" width="840" height="64" class="box out"/>
+  <text x="100" y="598" class="title">Scheduler 处理结果</text>
+  <text x="100" y="620" class="sub">_process_last_data()：追加 next token，发送 DetokenizeMsg；完成请求释放 table / cache</text>
+  <text x="100" y="636" class="sub">Prefill 完成的请求把前缀写入前缀缓存</text>
+
+  <path d="M500 638 L500 670" class="line"/>
+
+  <!-- 8 -->
+  <circle cx="46" cy="694" r="16" fill="#2563eb"/>
+  <text x="46" y="699" text-anchor="middle" class="num">8</text>
+  <rect x="80" y="662" width="840" height="64" class="box api"/>
+  <text x="100" y="686" class="title">Detokenizer 解码并流式返回</text>
+  <text x="100" y="708" class="sub">Detokenizer Worker 增量解码 → UserReply → api_server.py → SSE 返回客户端</text>
+  <text x="100" y="724" class="sub">finished=true 时结束响应</text>
+</svg>
