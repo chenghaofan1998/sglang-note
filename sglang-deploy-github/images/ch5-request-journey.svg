@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="640" viewBox="0 0 1000 640">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/>
+    </marker>
+    <style>
+      .box { fill: #f8fafc; stroke: #475569; stroke-width: 1.5; rx: 8; }
+      .api { fill: #eff6ff; stroke: #2563eb; }
+      .tok { fill: #faf5ff; stroke: #9333ea; }
+      .sch { fill: #f0fdf4; stroke: #16a34a; }
+      .detok { fill: #fff7ed; stroke: #ea580c; }
+      .note { fill: #fefce8; stroke: #ca8a04; }
+      .title { font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 14px; font-weight: 700; fill: #0f172a; }
+      .sub { font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 11.5px; fill: #334155; }
+      .lbl { font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 11px; fill: #64748b; }
+      .line { stroke: #475569; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    </style>
+  </defs>
+
+  <text x="24" y="28" class="title">一条流式请求的旅程（自绘，逻辑视角）</text>
+
+  <!-- API Server -->
+  <rect x="210" y="48" width="580" height="88" class="box api"/>
+  <text x="500" y="74" text-anchor="middle" class="title">API Server（主进程）</text>
+  <text x="500" y="94" text-anchor="middle" class="sub">接收 HTTP 请求 · 分配 uid · 保存响应状态</text>
+  <text x="500" y="114" text-anchor="middle" class="sub">listen 协程按 uid 收结果 · SSE 流式返回</text>
+
+  <!-- Tokenizer -->
+  <rect x="50" y="246" width="230" height="98" class="box tok"/>
+  <text x="165" y="274" text-anchor="middle" class="title">Tokenizer</text>
+  <text x="165" y="294" text-anchor="middle" class="sub">chat template</text>
+  <text x="165" y="314" text-anchor="middle" class="sub">text → input_ids</text>
+  <text x="165" y="332" text-anchor="middle" class="sub">发送 UserMsg</text>
+
+  <!-- Scheduler + Engine -->
+  <rect x="350" y="218" width="300" height="154" class="box sch"/>
+  <text x="500" y="245" text-anchor="middle" class="title">Scheduler + Engine（同一进程）</text>
+  <text x="500" y="267" text-anchor="middle" class="sub">Scheduler：选请求、组 Batch、检查预算</text>
+  <text x="500" y="288" text-anchor="middle" class="sub">Engine：前向计算 → logits → Sampler</text>
+  <text x="500" y="310" text-anchor="middle" class="sub">Prefill → Decode 循环</text>
+  <text x="500" y="332" text-anchor="middle" class="sub">同一进程内直接函数调用</text>
+  <text x="500" y="354" text-anchor="middle" class="lbl">WAITING → PREFILL → DECODE → FINISHED / ABORTED</text>
+
+  <!-- Detokenizer -->
+  <rect x="720" y="246" width="230" height="98" class="box detok"/>
+  <text x="835" y="274" text-anchor="middle" class="title">Detokenizer</text>
+  <text x="835" y="294" text-anchor="middle" class="sub">保留每条请求的解码状态</text>
+  <text x="835" y="314" text-anchor="middle" class="sub">token_ids → 增量文本</text>
+  <text x="835" y="332" text-anchor="middle" class="sub">发送 UserReply</text>
+
+  <!-- Arrows: API -> Tokenizer -->
+  <path d="M310 136 L310 185 L165 185 L165 244" class="line"/>
+  <text x="225" y="178" class="lbl">TokenizeMsg(uid, text, params)</text>
+
+  <!-- Tokenizer -> Scheduler -->
+  <path d="M280 295 L348 295" class="line"/>
+  <text x="314" y="286" text-anchor="middle" class="lbl">UserMsg</text>
+
+  <!-- Scheduler -> Detokenizer -->
+  <path d="M650 295 L718 295" class="line"/>
+  <text x="684" y="286" text-anchor="middle" class="lbl">DetokenizeMsg</text>
+
+  <!-- Detokenizer -> API -->
+  <path d="M835 244 L835 185 L690 185 L690 138" class="line"/>
+  <text x="760" y="178" text-anchor="middle" class="lbl">UserReply(uid, text, finished)</text>
+
+  <!-- SSE return -->
+  <path d="M790 136 L790 158 L962 158 L962 207" class="line"/>
+  <text x="880" y="205" text-anchor="middle" class="lbl">SSE 流式返回客户端</text>
+
+  <!-- Abort note -->
+  <rect x="50" y="430" width="900" height="88" class="box note"/>
+  <text x="70" y="456" class="title">中途取消（Ctrl+C / 连接断开）</text>
+  <text x="70" y="480" class="sub">API Server 检测到连接断开 → 发送 AbortMsg → Tokenizer 转发 AbortBackendMsg → Scheduler 取消请求并释放缓存 / table 资源</text>
+  <text x="70" y="502" class="sub">正常结束：达到 max_tokens 或生成 EOS（ignore_eos 为真时不因 EOS 停止）→ DetokenizeMsg.finished=True → SSE 发送 data: [DONE]</text>
+
+  <!-- Bottom notes -->
+  <rect x="50" y="545" width="900" height="68" class="box"/>
+  <text x="70" y="571" class="title">关键点</text>
+  <text x="70" y="594" class="sub">三次主要转换：文本 → token ids → logits → 新 token → 文本；uid 贯穿所有消息，用于把结果送回正确的连接。</text>
+</svg>

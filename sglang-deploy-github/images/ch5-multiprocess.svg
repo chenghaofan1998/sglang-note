@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="520" viewBox="0 0 960 520">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/>
+    </marker>
+    <style>
+      .box { fill: #f8fafc; stroke: #475569; stroke-width: 1.5; rx: 8; }
+      .api { fill: #eff6ff; stroke: #2563eb; }
+      .tok { fill: #faf5ff; stroke: #9333ea; }
+      .sch { fill: #f0fdf4; stroke: #16a34a; }
+      .note { fill: #fefce8; stroke: #ca8a04; }
+      .title { font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 14px; font-weight: 700; fill: #0f172a; }
+      .sub { font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 11.5px; fill: #334155; }
+      .lbl { font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 11px; fill: #64748b; }
+      .line { stroke: #475569; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+      .line2 { stroke: #475569; stroke-width: 1.5; fill: none; marker-end: url(#arrow); marker-start: url(#arrow); }
+    </style>
+  </defs>
+
+  <text x="24" y="28" class="title">为什么拆进程：请求重叠与多卡协同（自绘）</text>
+
+  <!-- Main process -->
+  <rect x="30" y="52" width="900" height="76" class="box api"/>
+  <text x="480" y="78" text-anchor="middle" class="title">主进程：API Server（FastAPI / Uvicorn）</text>
+  <text x="480" y="99" text-anchor="middle" class="sub">接收 HTTP 请求 · 分配 uid · 按 uid 汇总结果 · SSE 流式返回</text>
+
+  <!-- Workers -->
+  <rect x="60" y="200" width="250" height="96" class="box tok"/>
+  <text x="185" y="226" text-anchor="middle" class="title">Tokenizer / Detokenizer Worker</text>
+  <text x="185" y="246" text-anchor="middle" class="sub">默认 --num-tokenizer 0：两者合一</text>
+  <text x="185" y="265" text-anchor="middle" class="sub">也可 --num-tokenizer N 拆出多个</text>
+  <text x="185" y="283" text-anchor="middle" class="lbl">CPU：编码 / 增量解码</text>
+
+  <rect x="380" y="180" width="250" height="136" class="box sch"/>
+  <text x="505" y="206" text-anchor="middle" class="title">Scheduler + Engine（TP Rank 0）</text>
+  <text x="505" y="227" text-anchor="middle" class="sub">Scheduler：队列 / batch / 资源</text>
+  <text x="505" y="247" text-anchor="middle" class="sub">Engine：前向 / 采样 / KV Cache</text>
+  <text x="505" y="267" text-anchor="middle" class="sub">同一进程内函数调用</text>
+  <text x="505" y="288" text-anchor="middle" class="lbl">GPU：模型计算</text>
+
+  <rect x="700" y="200" width="220" height="96" class="box sch"/>
+  <text x="810" y="226" text-anchor="middle" class="title">Scheduler + Engine（Rank 1..N）</text>
+  <text x="810" y="246" text-anchor="middle" class="sub">每个 TP Rank 一个进程</text>
+  <text x="810" y="265" text-anchor="middle" class="sub">共同服务同一批请求</text>
+  <text x="810" y="283" text-anchor="middle" class="lbl">需要集体通信同步</text>
+
+  <!-- Arrows -->
+  <path d="M300 128 L185 128 L185 198" class="line"/>
+  <text x="240" y="120" text-anchor="middle" class="lbl">ZMQ 消息</text>
+
+  <path d="M310 248 L378 248" class="line"/>
+  <text x="344" y="240" text-anchor="middle" class="lbl">ZMQ</text>
+
+  <path d="M630 248 L698 248" class="line2"/>
+  <text x="664" y="240" text-anchor="middle" class="lbl">NCCL</text>
+
+  <!-- Overlap note -->
+  <rect x="60" y="350" width="860" height="64" class="box note"/>
+  <text x="80" y="376" class="title">收益：不同工段可重叠</text>
+  <text x="80" y="398" class="sub">请求 B 在 CPU 分词时，请求 A 仍可在 GPU 上 Decode；避免 HTTP、分词、GPU 计算串行互相等待。</text>
+
+  <!-- Cost note -->
+  <rect x="60" y="432" width="860" height="64" class="box"/>
+  <text x="80" y="458" class="title">代价：通信与排查成本</text>
+  <text x="80" y="480" class="sub">跨进程要走 ZMQ / 集合通信；进程退出可能丢状态；按 uid 串联日志定位问题，设计是 tradeoff。</text>
+</svg>

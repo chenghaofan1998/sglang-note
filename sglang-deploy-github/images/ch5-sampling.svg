@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="420" viewBox="0 0 960 420">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/>
+    </marker>
+    <style>
+      .box { fill: #f8fafc; stroke: #475569; stroke-width: 1.5; rx: 8; }
+      .logits { fill: #eff6ff; stroke: #2563eb; }
+      .greedy { fill: #f0fdf4; stroke: #16a34a; }
+      .sample { fill: #fff7ed; stroke: #ea580c; }
+      .out { fill: #faf5ff; stroke: #9333ea; }
+      .title { font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 14px; font-weight: 700; fill: #0f172a; }
+      .sub { font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 12px; fill: #334155; }
+      .lbl { font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 11px; fill: #64748b; }
+      .line { stroke: #475569; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    </style>
+  </defs>
+
+  <text x="24" y="28" class="title">从 logits 到下一个 Token：greedy 与随机采样（自绘）</text>
+
+  <rect x="30" y="150" width="210" height="94" class="box logits"/>
+  <text x="135" y="180" text-anchor="middle" class="title">logits</text>
+  <text x="135" y="202" text-anchor="middle" class="sub">词表中每个候选的分数</text>
+  <text x="135" y="222" text-anchor="middle" class="lbl">不是概率，未归一化</text>
+
+  <rect x="330" y="64" width="260" height="80" class="box greedy"/>
+  <text x="460" y="92" text-anchor="middle" class="title">greedy（温度 ≤ 0 或 top_k=1）</text>
+  <text x="460" y="114" text-anchor="middle" class="sub">直接 argmax(logits)</text>
+  <text x="460" y="132" text-anchor="middle" class="lbl">不需要真的计算 softmax</text>
+
+  <rect x="330" y="244" width="260" height="96" class="box sample"/>
+  <text x="460" y="270" text-anchor="middle" class="title">随机采样</text>
+  <text x="460" y="291" text-anchor="middle" class="sub">温度缩放 → softmax</text>
+  <text x="460" y="310" text-anchor="middle" class="sub">top-k / top-p 过滤 → 按概率抽取</text>
+  <text x="460" y="329" text-anchor="middle" class="lbl">sampling_from_probs</text>
+
+  <rect x="690" y="150" width="230" height="94" class="box out"/>
+  <text x="805" y="180" text-anchor="middle" class="title">next token</text>
+  <text x="805" y="202" text-anchor="middle" class="sub">接回请求序列</text>
+  <text x="805" y="222" text-anchor="middle" class="sub">进入下一轮 Decode</text>
+
+  <path d="M240 180 L280 180 L280 104 L328 104" class="line"/>
+  <text x="304" y="94" text-anchor="middle" class="lbl">greedy 路径</text>
+
+  <path d="M240 200 L280 200 L280 290 L328 290" class="line"/>
+  <text x="304" y="282" text-anchor="middle" class="lbl">随机路径</text>
+
+  <path d="M590 104 L650 104 L650 180 L688 180" class="line"/>
+  <path d="M590 290 L650 290 L650 214 L688 214" class="line"/>
+</svg>
